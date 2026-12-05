@@ -39,14 +39,19 @@ jobs:
           fi
           mkdir project
           unzip -q "$ZIP" -d project
-
-      - name: Manifest düzeltmesi
+- name: Manifest düzeltmesi
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("project/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          s = s.replace('android:icon="@drawable/termovex_logo"', '')
+          s = re.sub(r'\s+android:icon="[^"]+"', '', s)
+          s = s.replace(
+              '<application',
+              '<application\n        android:icon="@drawable/ic_termovex"',
+              1
+          )
           p.write_text(s)
           PY
 
