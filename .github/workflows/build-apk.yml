@@ -33,18 +33,19 @@ jobs:
           yes | sdkmanager --licenses || true
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: TERMOVEX 1.3.2 kaynak ZIP dosyasini ac
+      - name: TERMOVEX kaynak ZIP dosyasini bul ve ac
         shell: bash
         run: |
-          ZIP="./TERMOVEX_v1.3.2_Takvim_Google_Yorum.zip"
+          ZIP="$(find . -maxdepth 1 -type f -iname 'TERMOVEX*.zip' -print -quit)"
 
-          if [ ! -f "$ZIP" ]; then
-            echo "::error::TERMOVEX_v1.3.2_Takvim_Google_Yorum.zip dosyasi depo ana klasorunde bulunamadi."
+          if [ -z "$ZIP" ]; then
+            echo "::error::Depo ana klasorunde TERMOVEX ile baslayan ZIP dosyasi bulunamadi."
             echo "Depodaki ZIP dosyalari:"
             find . -maxdepth 2 -type f -iname "*.zip" -print
             exit 1
           fi
 
+          echo "Kullanilan kaynak dosya: $ZIP"
           mkdir -p project
           unzip -q -o "$ZIP" -d project
 
