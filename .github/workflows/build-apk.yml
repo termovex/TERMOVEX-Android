@@ -1,6 +1,6 @@
 name: TERMOVEX APK Build
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches:
@@ -8,6 +8,7 @@ branches:
 
 jobs:
 build:
+runs-on: ubuntu-latest
 runs-on: ubuntu-latest
 
 steps:
