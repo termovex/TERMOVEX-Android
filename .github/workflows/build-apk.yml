@@ -1,68 +1,66 @@
 name: TERMOVEX APK Build
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+workflow_dispatch:
+push:
+branches:
+- main
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Projeyi indir
-        uses: actions/checkout@v4
+steps:
+  - name: Projeyi indir
+    uses: actions/checkout@v4
 
-      - name: Java kurulumu
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-- name: Android SDK kurulumu
-        uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
-      - name: SDK bileşenleri
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+  - name: Java kurulumu
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: ZIP projesini aç
-        run: |
-          ZIP=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
+  - name: Android SDK kurulumu
+    uses: android-actions/setup-android@v4
 
-          if [ -z "$ZIP" ]; then
-            echo "Proje ZIP dosyasi bulunamadi"
-            exit 1
-          fi
+  - name: SDK bileşenlerini yükle
+    run: |
+      yes | sdkmanager --licenses || true
+      sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-          mkdir -p project
-          unzip -q "$ZIP" -d project
+  - name: ZIP projesini aç
+    run: |
+      ZIP=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
 
-      - name: Gradle dosyasini bul
-        run: |
-          GRADLEW=$(find project -type f -name gradlew | head -n 1)
+      if [ -z "$ZIP" ]; then
+        echo "HATA: Proje ZIP dosyasi bulunamadi"
+        exit 1
+      fi
 
-          if [ -z "$GRADLEW" ]; then
-            echo "HATA: gradlew bulunamadi"
-            exit 1
-          fi
+      mkdir -p project
+      unzip -q "$ZIP" -d project
 
-          PROJECT_DIR=$(dirname "$GRADLEW")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+  - name: Gradle dosyasini bul
+    run: |
+      GRADLEW=$(find project -type f -name gradlew | head -n 1)
 
-      - name: APK derle
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
-        working-directory: ${{ env.PROJECT_DIR }}
+      if [ -z "$GRADLEW" ]; then
+        echo "HATA: gradlew bulunamadi"
+        exit 1
+      fi
 
-      - name: APK dosyasini hazirla
-        uses: actions/upload-artifact@v4
-        with:
-          name: TERMOVEX-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+      PROJECT_DIR=$(dirname "$GRADLEW")
+      echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+  - name: APK derle
+    run: |
+      chmod +x gradlew
+      ./gradlew assembleDebug --stacktrace
+    working-directory: ${{ env.PROJECT_DIR }}
+
+  - name: APK dosyasini hazirla
+    uses: actions/upload-artifact@v4
+    with:
+      name: TERMOVEX-APK
+      path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+      if-no-files-found: error
