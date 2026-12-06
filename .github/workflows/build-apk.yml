@@ -23,7 +23,7 @@ jobs:
       - name: Android SDK kurulumu
         uses: android-actions/setup-android@v4
 
-      - name: SDK bileşenleri
+
   - name: SDK bileşenleri
   run: |
     yes | sdkmanager --licenses
