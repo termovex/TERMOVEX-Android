@@ -24,7 +24,9 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: SDK bileşenleri
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+  run: |
+    yes | sdkmanager --licenses
+    sdkmanager "platforms;android-35" "build-tools;35.0.0"
 - name: ZIP projesini aç
         run: |
           ZIP=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
