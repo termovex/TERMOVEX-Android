@@ -34,7 +34,18 @@ jobs:
             exit 1
           fi
           mkdir project
-          unzip -q "$ZIP" -d project
+unzip -q "$ZIP" -d project
+
+GRADLEW=$(find project -name gradlew -type f | head -n 1)
+
+if [ -z "$GRADLEW" ]; then
+  echo "HATA: ZIP içerisinde gradlew bulunamadı!"
+  find project -maxdepth 3 -type f | head -50
+  exit 1
+fi
+
+PROJECT_DIR=$(dirname "$GRADLEW")
+echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: APK derle
         working-directory: project
