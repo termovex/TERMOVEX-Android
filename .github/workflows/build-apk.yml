@@ -25,27 +25,34 @@ jobs:
 
       - name: SDK bileşenleri
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: ZIP projesini aç
+- name: ZIP projesini aç
         run: |
           ZIP=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
+
           if [ -z "$ZIP" ]; then
             echo "Proje ZIP dosyası bulunamadı"
             exit 1
           fi
-          mkdir project
-unzip -q "$ZIP" -d project
 
-GRADLEW=$(find project -name gradlew -type f | head -n 1)
+          mkdir -p project
+          unzip -q "$ZIP" -d project
 
-if [ -z "$GRADLEW" ]; then
-  echo "HATA: ZIP içerisinde gradlew bulunamadı!"
-  find project -maxdepth 3 -type f | head -50
-  exit 1
-fi
+          GRADLEW=$(find project -type f -name gradlew | head -n 1)
 
-PROJECT_DIR=$(dirname "$GRADLEW")
-echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          if [ -z "$GRADLEW" ]; then
+            echo "HATA: gradlew bulunamadı"
+            find project -maxdepth 4 -type f | head -50
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: APK derle
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
 - name: APK derle
   run: |
