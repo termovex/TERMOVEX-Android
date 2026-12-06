@@ -1,4 +1,3 @@
-
 name: TERMOVEX APK Build
 
 on:
@@ -12,59 +11,64 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Projeyi indir
+      - name: GitHub deposunu indir
         uses: actions/checkout@v4
 
-      - name: Java kurulumu
+      - name: Java 17 kur
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Gradle kurulumu
+      - name: Gradle 8.9 kur
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Android SDK kurulumu
+      - name: Android SDK kur
         uses: android-actions/setup-android@v4
-        with:
-          packages: ''
 
-      - name: SDK bileşenlerini yükle
+      - name: Gerekli Android SDK bilesenlerini kur
         run: |
           yes | sdkmanager --licenses || true
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: ZIP projesini aç
+      - name: TERMOVEX 1.3.2 kaynak ZIP dosyasini ac
+        shell: bash
         run: |
-          ZIP=$(find . -maxdepth 1 -type f -iname "*.zip" -print -quit)
+          ZIP="./TERMOVEX_v1.3.2_Takvim_Google_Yorum.zip"
 
-          if [ -z "$ZIP" ]; then
-            echo "HATA: ZIP dosyasi bulunamadi"
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::TERMOVEX_v1.3.2_Takvim_Google_Yorum.zip dosyasi depo ana klasorunde bulunamadi."
+            echo "Depodaki ZIP dosyalari:"
+            find . -maxdepth 2 -type f -iname "*.zip" -print
             exit 1
           fi
 
           mkdir -p project
-          unzip -q "$ZIP" -d project
+          unzip -q -o "$ZIP" -d project
 
-      - name: Gradle projesini bul
+      - name: Android projesinin klasorunu bul
+        shell: bash
         run: |
-          SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          SETTINGS="$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
 
           if [ -z "$SETTINGS" ]; then
-            echo "HATA: settings.gradle bulunamadi"
+            echo "::error::ZIP icinde settings.gradle veya settings.gradle.kts bulunamadi."
+            echo "ZIP icerigi:"
+            find project -maxdepth 4 -type f | head -200
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$SETTINGS")
+          PROJECT_DIR="$(dirname "$SETTINGS")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android proje klasoru: $PROJECT_DIR"
 
       - name: APK derle
         run: gradle assembleDebug --no-daemon
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: APK dosyasini yukle
+      - name: APK dosyasini GitHub'a ekle
         uses: actions/upload-artifact@v4
         with:
           name: TERMOVEX-APK
