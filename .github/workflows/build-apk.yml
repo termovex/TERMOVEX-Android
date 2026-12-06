@@ -1,3 +1,4 @@
+
 name: TERMOVEX APK Build
 
 on:
@@ -26,7 +27,9 @@ jobs:
           gradle-version: '8.9'
 
       - name: Android SDK kurulumu
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
 
       - name: SDK bileşenlerini yükle
         run: |
@@ -47,7 +50,7 @@ jobs:
 
       - name: Gradle projesini bul
         run: |
-          SETTINGS=$(find project -type f -name settings.gradle -print -quit)
+          SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
 
           if [ -z "$SETTINGS" ]; then
             echo "HATA: settings.gradle bulunamadi"
