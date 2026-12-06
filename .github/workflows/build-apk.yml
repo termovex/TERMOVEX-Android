@@ -9,59 +9,72 @@ branches:
 jobs:
 build:
 runs-on: ubuntu-latest
-runs-on: ubuntu-latest
 
 steps:
+  # 1. Projeyi indir
   - name: Projeyi indir
     uses: actions/checkout@v4
 
+  # 2. Java 17 kurulumu
   - name: Java kurulumu
     uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
 
+  # 3. Android SDK kurulumu
   - name: Android SDK kurulumu
     uses: android-actions/setup-android@v4
 
+  # 4. SDK bileşenlerini yükle
   - name: SDK bileşenlerini yükle
     run: |
-      yes | sdkmanager --licenses || true
-      sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      yes | sdkmanager --licenses
+      sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+  # 5. ZIP projesini bul ve aç
   - name: ZIP projesini aç
     run: |
-      ZIP=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
+      ZIP=$(find . -maxdepth 1 -type f -iname "*.zip" -print -quit)
 
       if [ -z "$ZIP" ]; then
-        echo "HATA: Proje ZIP dosyasi bulunamadi"
+        echo "HATA: Proje ZIP dosyasi bulunamadi!"
         exit 1
       fi
 
       mkdir -p project
       unzip -q "$ZIP" -d project
 
+      echo "ZIP projesi basariyla acildi."
+
+  # 6. Gradle dosyasını bul
   - name: Gradle dosyasini bul
     run: |
-      GRADLEW=$(find project -type f -name gradlew | head -n 1)
+      GRADLEW=$(find project -type f -name gradlew -print -quit)
 
       if [ -z "$GRADLEW" ]; then
-        echo "HATA: gradlew bulunamadi"
+        echo "HATA: gradlew dosyasi bulunamadi!"
         exit 1
       fi
 
       PROJECT_DIR=$(dirname "$GRADLEW")
+
       echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      echo "Gradle projesi: $PROJECT_DIR"
+
+  # 7. APK derle
   - name: APK derle
     run: |
       chmod +x gradlew
       ./gradlew assembleDebug --stacktrace
     working-directory: ${{ env.PROJECT_DIR }}
 
+  # 8. APK dosyasını yükle
   - name: APK dosyasini hazirla
     uses: actions/upload-artifact@v4
     with:
       name: TERMOVEX-APK
       path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
       if-no-files-found: error
+      retention-days: 7
