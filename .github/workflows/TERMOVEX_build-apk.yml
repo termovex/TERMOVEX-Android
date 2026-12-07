@@ -1,0 +1,49 @@
+name: TERMOVEX APK Build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodu indir
+        uses: actions/checkout@v4
+      - name: Proje ZIP dosyasını aç (gerekiyorsa)
+        run: |
+          if [ ! -f app/build.gradle ]; then
+            ZIP_FILE=$(find . -maxdepth 1 -type f -name 'TERMOVEX_v1.3.5_Gelistirmeler.zip' | head -n 1)
+            if [ -z "$ZIP_FILE" ]; then echo 'Proje ZIP dosyası bulunamadı'; exit 1; fi
+            mkdir -p _termovex_project
+            unzip -q "$ZIP_FILE" -d _termovex_project
+            cp -a _termovex_project/. .
+          fi
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Gradle 8.9 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v4
+      - name: Android SDK bilesenlerini kur
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Kaynak dosyalarını doğrula
+        run: |
+          test -f app/src/main/assets/index.html
+          grep -q 'Takvim & Hatırlatıcılar' app/src/main/assets/index.html
+          grep -q 'id="banks"' app/src/main/assets/index.html
+          grep -q 'id="spareParts"' app/src/main/assets/index.html
+      - name: APK derle
+        run: gradle assembleDebug --no-daemon
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: TERMOVEX-APK-1.3.5
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
