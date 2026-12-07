@@ -1,37 +1,69 @@
+
 name: TERMOVEX APK Build
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Kaynak kodu indir
         uses: actions/checkout@v4
+
+      - name: ZIP kaynak projesini bul ve aç
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name 'TERMOVEX_v1.3.5_Guncel_Kaynak*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "TERMOVEX 1.3.5 kaynak ZIP bulunamadı"
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/termovex"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/termovex"
+
+          APP_GRADLE=$(find "$RUNNER_TEMP/termovex" -type f -path '*/app/build.gradle' | head -n 1)
+          if [ -z "$APP_GRADLE" ]; then
+            echo "Android proje dosyaları ZIP içinde bulunamadı"
+            exit 1
+          fi
+
+          PROJECT_DIR="${APP_GRADLE%/app/build.gradle}"
+          rsync -a --exclude='.github/' "$PROJECT_DIR"/ "$GITHUB_WORKSPACE"/
+
       - name: Java 17 kur
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Gradle 8.9 kur
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Android SDK kur
         uses: android-actions/setup-android@v4
-      - name: Android SDK bilesenlerini kur
+
+      - name: Android SDK bileşenlerini kur
         run: |
           yes | sdkmanager --licenses || true
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Kaynak dosyalarını doğrula
         run: |
+          test -f app/build.gradle
           test -f app/src/main/assets/index.html
           grep -q 'Müşteri Kaydet' app/src/main/assets/index.html
           grep -q "setAppointmentFilter('tomorrow')" app/src/main/assets/index.html
           grep -q 'function copyCanned' app/src/main/assets/index.html
+
       - name: APK derle
         run: gradle assembleDebug --no-daemon
+
       - name: APK dosyasını yükle
         uses: actions/upload-artifact@v4
         with:
