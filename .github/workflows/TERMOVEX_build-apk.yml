@@ -9,15 +9,6 @@ jobs:
     steps:
       - name: Kaynak kodu indir
         uses: actions/checkout@v4
-      - name: Proje ZIP dosyasını aç (gerekiyorsa)
-        run: |
-          if [ ! -f app/build.gradle ]; then
-            ZIP_FILE=$(find . -maxdepth 1 -type f -name 'TERMOVEX_v1.3.5_Gelistirmeler.zip' | head -n 1)
-            if [ -z "$ZIP_FILE" ]; then echo 'Proje ZIP dosyası bulunamadı'; exit 1; fi
-            mkdir -p _termovex_project
-            unzip -q "$ZIP_FILE" -d _termovex_project
-            cp -a _termovex_project/. .
-          fi
       - name: Java 17 kur
         uses: actions/setup-java@v4
         with:
@@ -36,9 +27,9 @@ jobs:
       - name: Kaynak dosyalarını doğrula
         run: |
           test -f app/src/main/assets/index.html
-          grep -q 'Takvim & Hatırlatıcılar' app/src/main/assets/index.html
-          grep -q 'id="banks"' app/src/main/assets/index.html
-          grep -q 'id="spareParts"' app/src/main/assets/index.html
+          grep -q 'Müşteri Kaydet' app/src/main/assets/index.html
+          grep -q "setAppointmentFilter('tomorrow')" app/src/main/assets/index.html
+          grep -q 'function copyCanned' app/src/main/assets/index.html
       - name: APK derle
         run: gradle assembleDebug --no-daemon
       - name: APK dosyasını yükle
